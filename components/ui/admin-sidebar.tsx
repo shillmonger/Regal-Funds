@@ -11,6 +11,8 @@ import {
   GraduationCap,
   Briefcase,
   Wallet,
+  PackageSearch,
+  Cog,
   Mail,
   X,
 } from "lucide-react";
@@ -26,7 +28,9 @@ const accentMap: Record<string, { icon: string; bg: string; bar: string }> = {
   "Role Settings": { icon: "text-slate-600 dark:text-slate-400", bg: "bg-slate-100 dark:bg-slate-500/10", bar: "bg-slate-500 dark:bg-slate-400" },
   "User Management": { icon: "text-violet-600 dark:text-violet-400", bg: "bg-violet-50 dark:bg-violet-500/10", bar: "bg-violet-500 dark:bg-violet-400" },
   "View Seedphrase": { icon: "text-amber-600 dark:text-amber-400", bg: "bg-amber-50 dark:bg-amber-500/10", bar: "bg-amber-500 dark:bg-amber-400" },
+  "Users Investments": { icon: "text-sky-600 dark:text-sky-400", bg: "bg-sky-50 dark:bg-sky-500/10", bar: "bg-sky-500 dark:bg-sky-400" },
   "Investment Payouts": { icon: "text-sky-600 dark:text-sky-400", bg: "bg-sky-50 dark:bg-sky-500/10", bar: "bg-sky-500 dark:bg-sky-400" },
+  "Admin Audit": { icon: "text-sky-600 dark:text-sky-400", bg: "bg-sky-50 dark:bg-sky-500/10", bar: "bg-sky-500 dark:bg-sky-400" },
   "Switch to Investor": { icon: "text-amber-600 dark:text-amber-400", bg: "bg-amber-50 dark:bg-amber-500/10", bar: "bg-amber-500 dark:bg-amber-400" },
 };
 
@@ -47,6 +51,8 @@ export default function AdminSidebar({ sidebarOpen, setSidebarOpen }: SidebarPro
     { name: "Investment Payouts", icon: Briefcase, href: `${basePath}/investment-payouts` },
     { name: "Role Settings", icon: Settings, href: `${basePath}/settings` },
     { name: "Mail users", icon: Mail, href: `${basePath}/mail-users` },
+    { name: "Users Investments", icon: PackageSearch, href: `${basePath}/users-investments` },
+    { name: "Admin Audit", icon: Cog, href: `${basePath}/admin-audit` },
     { name: "Switch to Investor", icon: GraduationCap, href: `/user-dashboard/dashboard` },
   ];
 

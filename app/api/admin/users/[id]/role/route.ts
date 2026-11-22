@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { logAudit, actorFromSession } from "@/lib/audit";
 
 function isAdminSession(session: any) {
   return (
@@ -39,10 +40,28 @@ export async function PUT(
       return NextResponse.json({ error: "Invalid user id" }, { status: 400 });
     }
 
+    const targetUser = await db
+      .collection("users")
+      .findOne({ _id: new ObjectId(id) });
+
     await db.collection("users").updateOne(
       { _id: new ObjectId(id) },
       { $set: { role } }
     );
+
+    await logAudit(db, {
+      ...actorFromSession(session),
+      action: `Role changed to ${role}`,
+      category: "role",
+      targetType: "user",
+      targetId: id,
+      targetLabel: targetUser?.name || targetUser?.email || id,
+      details: {
+        userEmail: targetUser?.email,
+        from: targetUser?.role ?? "user",
+        to: role,
+      },
+    });
 
     return NextResponse.json({ success: true });
   } catch (e) {

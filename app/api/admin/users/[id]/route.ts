@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { logAudit, actorFromSession } from "@/lib/audit";
 
 function isAdminSession(session: any) {
   return (
@@ -36,9 +37,27 @@ export async function PATCH(
       return NextResponse.json({ error: "Invalid user id" }, { status: 400 });
     }
 
+    const targetUser = await db
+      .collection("users")
+      .findOne({ _id: new ObjectId(id) });
+
     await db
       .collection("users")
       .updateOne({ _id: new ObjectId(id) }, { $set: { status: dbStatus } });
+
+    await logAudit(db, {
+      ...actorFromSession(session),
+      action: `User ${status === "Active" ? "activated" : "suspended"}`,
+      category: "user",
+      targetType: "user",
+      targetId: id,
+      targetLabel: targetUser?.name || targetUser?.email || id,
+      details: {
+        userEmail: targetUser?.email,
+        from: targetUser?.status ?? null,
+        to: dbStatus,
+      },
+    });
 
     return NextResponse.json({ success: true });
   } catch (e) {
@@ -64,7 +83,25 @@ export async function DELETE(
       return NextResponse.json({ error: "Invalid user id" }, { status: 400 });
     }
 
+    const targetUser = await db
+      .collection("users")
+      .findOne({ _id: new ObjectId(id) });
+
     await db.collection("users").deleteOne({ _id: new ObjectId(id) });
+
+    await logAudit(db, {
+      ...actorFromSession(session),
+      action: "User deleted",
+      category: "user",
+      targetType: "user",
+      targetId: id,
+      targetLabel: targetUser?.name || targetUser?.email || id,
+      details: {
+        userEmail: targetUser?.email,
+        userName: targetUser?.name,
+        role: targetUser?.role,
+      },
+    });
 
     return NextResponse.json({ success: true });
   } catch (e) {

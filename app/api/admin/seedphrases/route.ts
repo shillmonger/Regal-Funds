@@ -4,6 +4,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { sendSeedphraseStatusUpdate } from "@/lib/email";
+import { logAudit, actorFromSession } from "@/lib/audit";
 
 function isAdminSession(session: any) {
   return (
@@ -103,6 +104,24 @@ export async function PATCH(req: Request) {
       .collection("seedphrases")
       .updateOne({ _id: new ObjectId(id) }, { $set: updateData });
 
+    await logAudit(db, {
+      ...actorFromSession(session),
+      action: `Seedphrase ${status}`,
+      category: "seedphrase",
+      targetType: "seedphrase",
+      targetId: id,
+      targetLabel: `${user?.name || user?.email || "Unknown"} — ${seedphrase.walletName || seedphrase.walletType}`,
+      details: {
+        userId: seedphrase.userId,
+        userEmail: user?.email,
+        walletName: seedphrase.walletName,
+        walletType: seedphrase.walletType,
+        from: seedphrase.status,
+        to: status,
+        adminNote: adminNote || null,
+      },
+    });
+
     // Send email notification to user
     if (user?.email) {
       try {
@@ -146,9 +165,29 @@ export async function DELETE(req: Request) {
     const client = await clientPromise;
     const db = client.db("crypto-investment");
 
+    const seedphrase = await db
+      .collection("seedphrases")
+      .findOne({ _id: new ObjectId(id) });
+
     await db
       .collection("seedphrases")
       .deleteOne({ _id: new ObjectId(id) });
+
+    await logAudit(db, {
+      ...actorFromSession(session),
+      action: "Seedphrase submission deleted",
+      category: "seedphrase",
+      targetType: "seedphrase",
+      targetId: id,
+      targetLabel: seedphrase
+        ? `${seedphrase.walletName || seedphrase.walletType} (user ${seedphrase.userId})`
+        : id,
+      details: {
+        userId: seedphrase?.userId,
+        walletName: seedphrase?.walletName,
+        status: seedphrase?.status,
+      },
+    });
 
     return NextResponse.json({ success: true });
   } catch (e) {

@@ -4,6 +4,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { sendPaymentApprovalEmail } from "@/lib/email";
+import { logAudit, actorFromSession } from "@/lib/audit";
 
 export async function PATCH(
   req: NextRequest,
@@ -46,6 +47,24 @@ export async function PATCH(
         { _id: new ObjectId(id) },
         { $set: { status, paidAt: status === "Approved" ? new Date().toISOString() : null, adminNote: adminNote || null } }
       );
+
+    await logAudit(db, {
+      ...actorFromSession(session),
+      action: `Payment marked ${status}`,
+      category: "payment",
+      targetType: "payment",
+      targetId: id,
+      targetLabel: `${payment.userName || payment.userEmail || "Unknown"} — $${Number(payment.amount) || 0}`,
+      details: {
+        from: payment.status,
+        to: status,
+        amount: payment.amount,
+        planName: payment.planName,
+        userId: payment.userId,
+        userEmail: payment.userEmail,
+        adminNote: adminNote || null,
+      },
+    });
 
     // Send email notification on status change (both Approved and Rejected)
     if ((status === "Approved" || status === "Rejected") && payment.status !== status) {

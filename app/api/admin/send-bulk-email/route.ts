@@ -4,6 +4,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import nodemailer from 'nodemailer';
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { logAudit, actorFromSession } from "@/lib/audit";
 
 function isAdminSession(session: any) {
   return (
@@ -102,6 +103,21 @@ export async function POST(request: Request) {
 
     const successful = results.filter((r: any) => r.success).length;
     const failed = results.filter((r: any) => !r.success).length;
+
+    await logAudit(db, {
+      ...actorFromSession(session),
+      action: "Bulk email sent",
+      category: "email",
+      targetType: "users",
+      targetLabel: `${successful}/${users.length} recipients`,
+      details: {
+        subject,
+        recipientCount: users.length,
+        successful,
+        failed,
+        userIds: users.map((u: any) => u._id.toString()),
+      },
+    });
 
     return NextResponse.json({
       success: true,

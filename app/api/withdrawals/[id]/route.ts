@@ -4,6 +4,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { sendWithdrawalStatusUpdate } from "@/lib/email";
+import { logAudit, actorFromSession } from "@/lib/audit";
 
 export async function PATCH(
   req: NextRequest,
@@ -58,6 +59,25 @@ export async function PATCH(
         },
       }
     );
+
+    await logAudit(db, {
+      ...actorFromSession(session),
+      action: `Withdrawal marked ${status}`,
+      category: "withdrawal",
+      targetType: "withdrawal",
+      targetId: id,
+      targetLabel: `${w.userName || w.userEmail || "Unknown"} — $${Number(w.amount) || 0} ${w.crypto || ""}`,
+      details: {
+        from: w.status,
+        to: status,
+        amount: w.amount,
+        crypto: w.crypto,
+        userId: w.userId,
+        userEmail: w.userEmail,
+        txHash: txHash ?? w.txHash ?? null,
+        adminNote: adminNote ?? w.adminNote ?? null,
+      },
+    });
 
     // If status changed to Approved or Rejected, send email notification
     if ((status === "Approved" || status === "Rejected") && w.status !== status) {
