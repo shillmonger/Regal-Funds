@@ -28,6 +28,7 @@ function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get("email") || "";
+  const code = searchParams.get("code") || "";
 
   const [form, setForm] = useState({ password: "", confirmPassword: "" });
   const [showPassword, setShowPassword] = useState(false);
@@ -48,12 +49,20 @@ function ResetPasswordForm() {
 
     setLoading(true);
     try {
-      // ✅ Mock API: simulate delay
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const res = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, code, password: form.password }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        toast.error(data.error || "Failed to reset password. Try again.");
+        return;
+      }
 
       toast.success("Password reset successfully. Redirecting to login...");
 
-      // Delay a little before redirecting
       setTimeout(() => {
         router.push("/auth/login");
       }, 1500);

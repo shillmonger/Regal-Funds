@@ -30,24 +30,34 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Allow only numbers for code and max length 5
+    // Allow only numbers for code and max length 6
     if (e.target.id === "code") {
-      const value = e.target.value.replace(/\D/g, "").slice(0, 5);
+      const value = e.target.value.replace(/\D/g, "").slice(0, 6);
       setForm({ ...form, code: value });
     } else {
       setForm({ ...form, [e.target.id]: e.target.value });
     }
   };
 
-  // Step 1: Mock sending email
+  // Step 1: send reset code via email
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1000)); // fake delay
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: form.email }),
+      });
+      const data = await res.json();
 
-      toast.success("Check your email for the 5-digit code");
+      if (!res.ok) {
+        toast.error(data.error || "Failed to send code. Try again.");
+        return;
+      }
+
+      toast.success("Check your email for the 6-digit code");
       setStep("code");
     } catch {
       toast.error("Failed to send code. Try again.");
@@ -56,18 +66,30 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  // Step 2: Mock verifying code (auto navigate for testing)
+  // Step 2: verify code, then continue to reset password
   const handleCodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1000)); // fake delay
+      const res = await fetch("/api/auth/verify-reset-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: form.email, code: form.code }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        toast.error(data.error || "Invalid code. Try again.");
+        return;
+      }
 
       toast.success("Code verified! Redirecting...");
-      router.push(`/auth/reset-password?email=${encodeURIComponent(form.email)}`);
+      router.push(
+        `/auth/reset-password?email=${encodeURIComponent(form.email)}&code=${encodeURIComponent(form.code)}`
+      );
     } catch {
-      toast.error("Invalid code. Try again.");
+      toast.error("Something went wrong. Try again.");
     } finally {
       setLoading(false);
     }
@@ -84,12 +106,12 @@ export default function ForgotPasswordPage() {
             <CardHeader className="pb-6">
               {/* Applied dark mode text color for title */}
               <CardTitle className={`text-center text-2xl font-bold ${textDark}`}>
-                {step === "email" ? "Forgot Password" : "Enter 5-Digit Code"}
+                {step === "email" ? "Forgot Password" : "Enter 6-Digit Code"}
               </CardTitle>
               {/* Applied dark mode text color for description */}
               <p className={`text-center ${textMedium} text-sm mt-2`}>
                 {step === "email"
-                  ? "Enter your email to receive a 5-digit verification code."
+                  ? "Enter your email to receive a 6-digit verification code."
                   : "Enter the code sent to your email to reset your password."}
               </p>
             </CardHeader>
@@ -134,15 +156,15 @@ export default function ForgotPasswordPage() {
                       htmlFor="code"
                       className={`text-sm font-medium ${textLabel}`}
                     >
-                      5-Digit Code
+                      6-Digit Code
                     </Label>
                     <Input
                       id="code"
                       type="text"
                       placeholder="Enter code"
-                      maxLength={5}
+                      maxLength={6}
                       inputMode="numeric"
-                      pattern="\d{5}"
+                      pattern="\d{6}"
                       // Applied dark mode input styles
                       className={`mt-1 h-11 ${inputBg} ${inputBorder} ${focusBorder} ${textDark} placeholder:text-gray-400 dark:placeholder:text-gray-500`}
                       required

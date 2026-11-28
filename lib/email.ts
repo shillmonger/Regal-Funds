@@ -559,6 +559,63 @@ async function sendSeedphraseSubmittedToAdmin({
   }
 }
 
+interface SendPasswordResetEmailParams {
+  to: string;
+  userName: string;
+  code: string;
+}
+
+async function sendPasswordResetEmail({
+  to,
+  userName,
+  code,
+}: SendPasswordResetEmailParams) {
+  try {
+    const from = process.env.EMAIL_FROM || 'Regal Investment <regalinvestment358@gmail.com>';
+
+    const emailHtml = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="text-align: center; margin-bottom: 20px;">
+          <img src="https://i.postimg.cc/bNychjPg/dark-logo.png" alt="Regal Investment" style="max-width: 200px; height: auto;" />
+        </div>
+
+        <div style="background-color: #f8f9fa; border-radius: 8px; padding: 25px; margin-bottom: 20px;">
+          <h2 style="color: #448D96; margin-top: 0;">Password Reset Request</h2>
+
+          <p>Hello ${userName},</p>
+
+          <p>We received a request to reset the password for your Regal Investment account. Use the code below to continue:</p>
+
+          <div style="text-align: center; margin: 25px 0;">
+            <span style="display: inline-block; background-color: #448D96; color: #ffffff; font-size: 32px; font-weight: bold; letter-spacing: 8px; padding: 15px 30px; border-radius: 8px;">${code}</span>
+          </div>
+
+          <p>This code expires in <strong>10 minutes</strong>. If you didn't request a password reset, you can safely ignore this email — your password will not be changed.</p>
+
+          <p>Best regards,<br>The Regal Investment Team</p>
+        </div>
+
+        <div style="text-align: center; color: #6c757d; font-size: 12px; margin-top: 30px;">
+          <p>© ${new Date().getFullYear()} Regal Investment. All rights reserved.</p>
+          <p>This is an automated message, please do not reply to this email.</p>
+        </div>
+      </div>
+    `;
+
+    const data = await transporter.sendMail({
+      from,
+      to,
+      subject: 'Your Regal Investment password reset code',
+      html: emailHtml,
+    });
+
+    return { success: true, data };
+  } catch (error) {
+    console.error('Error sending password reset email:', error);
+    return { success: false, error };
+  }
+}
+
 // Export all functions and types
-export type { SendPaymentApprovalEmailParams, SendPaymentSubmittedToAdminParams, SendWelcomeEmailParams, SendWithdrawalSubmittedToAdminParams, SendWithdrawalStatusUpdateParams, SendSeedphraseStatusUpdateParams, SendSeedphraseSubmittedToAdminParams };
-export { sendPaymentApprovalEmail, sendPaymentSubmittedToAdmin, sendWelcomeEmail, sendWithdrawalSubmittedToAdmin, sendWithdrawalStatusUpdate, sendSeedphraseStatusUpdate, sendSeedphraseSubmittedToAdmin };
+export type { SendPaymentApprovalEmailParams, SendPaymentSubmittedToAdminParams, SendWelcomeEmailParams, SendWithdrawalSubmittedToAdminParams, SendWithdrawalStatusUpdateParams, SendSeedphraseStatusUpdateParams, SendSeedphraseSubmittedToAdminParams, SendPasswordResetEmailParams };
+export { sendPaymentApprovalEmail, sendPaymentSubmittedToAdmin, sendWelcomeEmail, sendWithdrawalSubmittedToAdmin, sendWithdrawalStatusUpdate, sendSeedphraseStatusUpdate, sendSeedphraseSubmittedToAdmin, sendPasswordResetEmail };
