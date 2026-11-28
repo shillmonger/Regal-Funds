@@ -11,7 +11,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 
 // Theme constants
 const primaryColor = "#448D96";
@@ -31,6 +31,7 @@ function LoginForm() {
 
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { status } = useSession();
 
   const rawCallbackUrl = searchParams.get("callbackUrl");
   const callbackUrl =
@@ -38,10 +39,12 @@ function LoginForm() {
       ? rawCallbackUrl
       : "/user-dashboard/dashboard";
 
-  // Prefetch the dashboard so post-login navigation is instant (no reload feel)
+  // If a session already exists (e.g. user was bounced back here), go straight to the dashboard
   useEffect(() => {
-    router.prefetch(callbackUrl);
-  }, [router, callbackUrl]);
+    if (status === "authenticated") {
+      router.replace(callbackUrl);
+    }
+  }, [status, callbackUrl, router]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [e.target.id]: e.target.value });
@@ -63,7 +66,9 @@ function LoginForm() {
       if (result.error) throw new Error(result.error);
 
       toast.success("Login successful");
-      router.push(callbackUrl);
+      // Hard navigation guarantees the fresh session cookie is sent and
+      // avoids any stale client-side route cache after the domain change.
+      window.location.assign(callbackUrl);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Login failed!");
     } finally {

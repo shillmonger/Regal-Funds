@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Eye, EyeOff } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { signIn } from "next-auth/react";
 
@@ -37,7 +37,6 @@ function RegisterForm() {
     referralCode: "",
   });
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   useEffect(() => {
@@ -45,9 +44,7 @@ function RegisterForm() {
     if (q && !form.referralCode) {
       setForm((f) => ({ ...f, referralCode: q }));
     }
-    // Prefetch dashboard so post-signup navigation is instant
-    router.prefetch("/user-dashboard/dashboard");
-  }, [searchParams, router]);
+  }, [searchParams]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [e.target.id]: e.target.value });
@@ -74,12 +71,16 @@ function RegisterForm() {
 
       toast.success("Account created successfully!");
       // Auto sign-in using the same credentials
-      await signIn("credentials", {
+      const result = await signIn("credentials", {
         redirect: false,
         email: form.email,
         password: form.password,
       });
-      router.push("/user-dashboard/dashboard?welcome=1");
+      if (result?.error) {
+        toast.error(result.error);
+        return;
+      }
+      window.location.assign("/user-dashboard/dashboard?welcome=1");
     } catch (error) {
       console.error(error);
       toast.error("Something went wrong. Please try again later.");

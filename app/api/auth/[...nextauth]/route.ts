@@ -31,7 +31,6 @@ export const authOptions: NextAuthOptions = {
         const db = client.db("crypto-investment");
 
         const user = await db.collection("users").findOne({ email: credentials?.email });
-        console.log("Fetched user from DB:", user);
 
         if (!user) throw new Error("No user found with this email");
 
